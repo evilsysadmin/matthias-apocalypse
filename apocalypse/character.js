@@ -1,3 +1,5 @@
+export const ATTRIBUTE_CAP=6;
+
 export function character(){
  const attributes={technique:5,charisma:5,survival:5};
  return {attributes,xp:0,level:1,points:2};
@@ -9,7 +11,7 @@ export function reward(s,xp){
 }
 
 export function train(s,key){
- if(!Object.hasOwn(s.attributes,key)||s.points<1||s.attributes[key]>=10)return s;
+ if(!Object.hasOwn(s.attributes,key)||s.points<1||s.attributes[key]>=ATTRIBUTE_CAP)return s;
  return {...s,points:s.points-1,attributes:{...s.attributes,[key]:s.attributes[key]+1}};
 }
 

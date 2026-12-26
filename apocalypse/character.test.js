@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {character,reward,train,effects} from './character.js';
+import {character,reward,train,effects,ATTRIBUTE_CAP} from './character.js';
 import {rules} from './world.js';
 const action=(s,type,extra={})=>rules.act(s,{type,...extra});
 const move=(s,x,y)=>action(s,'move',{x,y});
 test('allocation immutable, bounded, and only valid attributes',()=>{
  const s=character(),a=train(s,'charisma'),b=train(a,'technique');
  assert.equal(s.points,2);assert.equal(a.attributes.charisma,6);assert.equal(b.points,0);
- assert.equal(train(b,'survival'),b);assert.equal(train(s,'__proto__'),s);
- assert.equal(train({...s,attributes:{...s.attributes,technique:10}},'technique').points,2);
+ assert.equal(train(b,'survival'),b);assert.equal(train(a,'charisma'),a);assert.equal(train(s,'__proto__'),s);
+ assert.equal(train({...s,attributes:{...s.attributes,technique:ATTRIBUTE_CAP}},'technique').points,2);
 });
 test('real rewards cannot be farmed and trained stats change outcomes',()=>{
  let s=rules.initial();s=action(s,'train',{key:'technique'});s=action(s,'train',{key:'charisma'});

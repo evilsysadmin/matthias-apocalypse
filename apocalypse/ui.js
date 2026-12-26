@@ -1,4 +1,4 @@
-import {effects} from './character.js';
+import {effects,ATTRIBUTE_CAP} from './character.js';
 import {MAP} from './rules.js';
 import {rules} from './world.js';
 const KEY='matthias-apocalypse:actions:v1', LIMIT=2000;
@@ -23,7 +23,7 @@ function render(){
  el('attributes').replaceChildren();
  for(const [key,label,benefit] of [['technique','Técnica','6: reparación más rápida'],['charisma','Carisma','6: mejor trueque'],['survival','Supervivencia','6: mayor recuperación con provisiones']]){
   const row=document.createElement('div'),desc=document.createElement('span'),b=document.createElement('button');
-  desc.textContent=`${label} ${s.attributes[key]} · ${benefit}`;b.type='button';b.textContent='+1';b.setAttribute('aria-label','Aumentar '+label);b.disabled=!active||s.points===0||s.attributes[key]>=10;b.addEventListener('click',()=>dispatch({type:'train',key}));row.append(desc,b);el('attributes').append(row);
+  desc.textContent=`${label} ${s.attributes[key]} · ${benefit}`;b.type='button';b.textContent='+1';b.setAttribute('aria-label','Aumentar '+label);b.disabled=!active||s.points===0||s.attributes[key]>=ATTRIBUTE_CAP;b.addEventListener('click',()=>dispatch({type:'train',key}));row.append(desc,b);el('attributes').append(row);
  }
  el('stats').textContent=`Salud ${s.hp} · Hambre ${s.hunger} · Sed ${s.thirst} · Comida ${s.food} · Agua ${s.water} · Repuestos ${s.scrap}`;
  for(const {b,x,y,c} of cells){const here=x===s.x&&y===s.y,gate=x===6&&y===3&&!s.repaired;
