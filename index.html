@@ -6,6 +6,12 @@
 <details class="character"><summary>Ficha de Matthias · <span id="character-summary"></span></summary><section id="attributes" aria-label="Atributos"></section></details>
 <div class="world-layout">
  <section class="world">
+  <div id="view-controls" aria-label="Vista del mapa">
+   <button id="view-toggle" type="button" aria-pressed="false">Vista isométrica</button>
+   <button id="camera-toggle" type="button" aria-pressed="false" hidden>Acercar a Matthias</button>
+   <span id="view-status" role="status">Cargando escenario…</span>
+  </div>
+  <div id="iso-host" aria-label="Escenario isométrico interactivo" role="region"></div>
   <div id="map" aria-label="Mapa del refugio"></div>
   <p class="legend" id="legend"></p>
   <p id="message" role="status"></p>
@@ -21,6 +27,6 @@
   <h3>Reputación</h3><p id="factions"></p>
  </aside>
 </div>
-<p class="hint">Toca una casilla para moverte. Acércate a un personaje u objeto para interactuar. El tiempo avanza con tus desplazamientos.</p>
+<p class="hint">Toca el suelo para moverte o un personaje cercano para hablar. El tablero táctico sigue disponible para navegar por casillas.</p>
 <button id="reset" type="button">Nueva partida</button>
 </main><script type="module" src="./apocalypse/ui.js"></script></body></html>

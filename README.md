@@ -73,10 +73,33 @@ regulator, and a finite-stock market and clinic. Technique/Charisma checks
 unlock alternative solutions and prices; faction reputation affects future
 purchases and treatment. No random quest generation or backend is involved.
 Existing Chapter I/II action logs retain the same meaning and can explicitly
-enter Colonia after arriving. The current rendering remains a responsive
-HTML/CSS tactical map; further illustrated/isometric rendering is a separate
-increment.
+enter Colonia after arriving. The default view is now an illustrated Phaser scene; the responsive
+HTML/CSS tactical map remains available as an alternative.
 
 The test suite covers all quest outcomes, skill gates, proximity, finite
 stock, reward replay and old saves. The Compose browser smoke now reaches
 Chapter III and verifies distinct desktop/mobile outcomes and persistence.
+
+
+## Isometric scene (Phaser)
+
+The default view renders the authored shelter, wasteland and Colonia 17
+using a Phaser Canvas scene. Floor and cutaway wall geometry are projected
+from the same maps used by the RPG rules; the renderer never changes
+navigation or save data. Click/tap the ground or a nearby character, switch
+to the original accessible tactical grid, or use the camera button to
+focus on Matthias. The visual interpolation is cosmetic, not a second
+simulation.
+
+Nine original, AI-generated transparent WebP assets are bundled locally
+under `apocalypse/assets/` (Matthias, Iria, Vega, Bruno, Mara, creature,
+generator, pump and crate). They are static sprite prototypes with bottom
+center anchors; replacement SpriteForge artwork can use the same filenames.
+There are no external asset requests or cloned game assets. Ground and walls
+are drawn geometry, not finished illustrated terrain. Directional animation,
+larger authored scenes, environmental art and camera panning remain future
+work. Phaser is lazy loaded; if the renderer fails the grid still works.
+
+Projection/camera unit tests and the Compose browser smoke verify the
+isometric canvas, movement, NPC click, zoom, switching to the tactical
+view, progression and saved-game replay on desktop and a mobile viewport.
