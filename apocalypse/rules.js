@@ -1,3 +1,4 @@
+import {enterField,fieldAct} from './field.js';
 import {character,reward,train,effects} from './character.js';
 export const MAP=[
   "############",
@@ -16,9 +17,13 @@ export function makeRules(route){
  const fail=(s,message)=>({...s,message});
  const tick=(s,n)=>{let r={...s,steps:s.steps+n,hunger:Math.min(100,s.hunger+n),thirst:Math.min(100,s.thirst+n*2)};if(r.hunger>=100||r.thirst>=100)r.hp=Math.max(0,r.hp-n*2);return r;};
  function act(s,a){
-  if(!a||s.hp<=0||s.escaped)return s;
+  if(!a||s.hp<=0)return s;
+  if(s.escaped&&s.region!=='field')return a.type==='continue'?enterField(s):s;
+  if(s.region==='field'&&s.field.completed)return s;
+  if(s.region==='field'&&s.field.mode==='combat')return fieldAct(s,a,tick);
   if(a.type==="train")return train(s,a.key);
   const bonuses=effects(s);
+  if(s.region==='field'&&!["drink","eat"].includes(a.type))return fieldAct(s,a,tick);
   if(a.type==="move"){
    if(!Number.isInteger(a.x)||!Number.isInteger(a.y)||!MAP[a.y]||!MAP[a.y][a.x]||MAP[a.y][a.x]==="#")return fail(s,"Paso bloqueado.");
    if(a.x>=7&&!s.repaired)return fail(s,"La compuerta del refugio está sin corriente.");
