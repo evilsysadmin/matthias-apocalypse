@@ -1,0 +1,22 @@
+{
+  "name": "matthias-apocalypse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "playwright": "1.56.1"
+  },
+  "overrides": {
+    "rollup": "4.69.0"
+  }
+}
