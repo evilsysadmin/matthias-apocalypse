@@ -15,7 +15,32 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(log));}catch{/* In-m
 function dispatch(a){if(log.length>=LIMIT){el('message').textContent='Límite del prototipo alcanzado. Inicia una nueva partida.';return;}state=rules.act(state,a);log.push(a);save();render();if(a.type==='talkNpc'&&!el('dialogue').hidden)el('dialogue').scrollIntoView({block:'nearest'});}
 const names={'.':'Suelo','#':'Muro','=':'Calle principal',S:'Suministros',G:'Generador',B:'Litera',T:'Mercader',E:'Salida'};
 const colonyNames={...names,...FIXTURES,...Object.fromEntries(Object.entries(NPCS).map(([id,n])=>[id,n.name]))};
-let cells=[],currentMap=null;
+let cells=[],currentMap=null,iso=null,isoStatus='loading',view='iso',cameraMode='fit',isoModel=null;
+function syncView(){
+ const showIso=view==='iso'&&isoStatus!=='error';
+ el('iso-host').hidden=!showIso;
+ el('map').hidden=!showIso?false:isoStatus==='ready';
+ el('view-toggle').textContent=showIso?'Tablero táctico':'Vista isométrica';
+ el('view-toggle').setAttribute('aria-pressed',String(!showIso));
+ el('view-toggle').disabled=isoStatus==='error';
+ el('camera-toggle').hidden=!showIso||isoStatus!=='ready';
+ el('legend').hidden=showIso&&isoStatus==='ready';
+ el('camera-toggle').textContent=cameraMode==='fit'?'Acercar a Matthias':'Vista general';
+ el('camera-toggle').setAttribute('aria-pressed',String(cameraMode==='focus'));
+ el('view-status').textContent=isoStatus==='loading'?'Cargando escenario…':isoStatus==='error'?'Escenario no disponible; puedes seguir en el tablero.':'';
+ iso?.setVisible(showIso);
+}
+el('view-toggle').addEventListener('click',()=>{view=view==='iso'?'grid':'iso';syncView();});
+el('camera-toggle').addEventListener('click',()=>{
+ cameraMode=cameraMode==='fit'?'focus':'fit';iso?.setMode(cameraMode);
+ el('camera-toggle').textContent=cameraMode==='fit'?'Acercar a Matthias':'Vista general';
+ el('camera-toggle').setAttribute('aria-pressed',String(cameraMode==='focus'));
+});
+import('./iso-scene.js').then(({createIsoView})=>{
+ iso=createIsoView(el('iso-host'),tileClick,status=>{isoStatus=status;syncView();});
+ if(isoModel)iso.update(isoModel);
+}).catch(()=>{isoStatus='error';syncView();});
+syncView();
 function tileClick(x,y){
  if(state.region==='colony'){
   const c=COLONY_MAP[y][x];
@@ -105,6 +130,12 @@ function render(){
   b.disabled=!active||c==='#'||gate||enemy;
   b.classList.toggle('nearby',colony&&(npc||fixture)&&nearColony(s,c));
  }
+ isoModel={map,region:colony?'colony':field?'field':'shelter',player:{x:s.x,y:s.y},
+  enemy:field?s.field.enemy:null,alive:s.hp>0,active,looted:s.looted,repaired:s.repaired,
+  pumpWorking:colony&&s.colony.quest.outcome==='communal',
+  canSelect:(x,y)=>{const c=map[y]?.[x];return Boolean(active&&c!==undefined&&c!=='#'&&
+    !(!field&&!colony&&!s.repaired&&x===6&&y===3)&&!(field&&s.field.enemy.hp>0&&x===s.field.enemy.x&&y===s.field.enemy.y));}};
+ iso?.update(isoModel);
  el('message').textContent=s.hp<=0?'Matthias ha caído.':s.message;
  el('actions').replaceChildren();
  if(colony){colonyPanel(s,active);return;}
