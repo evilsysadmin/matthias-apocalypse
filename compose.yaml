@@ -1,0 +1,11 @@
+services:
+  apocalypse:
+    build: .
+    init: true
+    ports:
+      - "${APOCALYPSE_BIND:-127.0.0.1}:${APOCALYPSE_PORT:-4173}:4173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
