@@ -31,3 +31,7 @@ No ATOM RPG assets, maps, characters or story are copied. This is a tribute with
 ## CI
 
 Independent read-only test/build workflow. No deployment, secrets or publication. Browser validation remains separate.
+
+## Chapter II — first encounter
+
+Leaving the shelter unlocks an explicit transition into a second map. Approaching a fictional creature starts turn-based combat, using Tactical's original AP costs, movement cost and initiative module (copied unchanged from the pinned source commit above). The encounter adapter is deliberately small: one creature, abstract close-range damage, persistent HP and one-time XP. The full Tactical simulation and inventory are not imported yet. No real-time combat, external assets or new storage namespace.
