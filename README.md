@@ -64,3 +64,19 @@ The smoke checks the complete first two chapters on desktop and a mobile viewpor
 ## Chapter II — first encounter
 
 Leaving the shelter unlocks an explicit transition into a second map. Approaching a fictional creature starts turn-based combat, using Tactical's original AP costs, movement cost and initiative module (copied unchanged from the pinned source commit above). The encounter adapter is deliberately small: one creature, abstract close-range damage, persistent HP and one-time XP. The full Tactical simulation and inventory are not imported yet. No real-time combat, external assets or new storage namespace.
+
+## Chapter III — Colonia 17
+
+The authored settlement adds four characters (Vega, Iria, Bruno and Mara),
+a persistent quest journal, three mutually exclusive outcomes for the water
+regulator, and a finite-stock market and clinic. Technique/Charisma checks
+unlock alternative solutions and prices; faction reputation affects future
+purchases and treatment. No random quest generation or backend is involved.
+Existing Chapter I/II action logs retain the same meaning and can explicitly
+enter Colonia after arriving. The current rendering remains a responsive
+HTML/CSS tactical map; further illustrated/isometric rendering is a separate
+increment.
+
+The test suite covers all quest outcomes, skill gates, proximity, finite
+stock, reward replay and old saves. The Compose browser smoke now reaches
+Chapter III and verifies distinct desktop/mobile outcomes and persistence.
