@@ -2,9 +2,28 @@
 
 ShadowOps — original post-apocalyptic RPG inspired by ATOM RPG and classic Fallout. Matthias awakens in a failing shelter. Survive, repair the generator, bargain with a trader and leave for Colony 17.
 
+## Local quick start (Docker)
+
+Requires Docker Engine and Docker Compose v2. From the repository root:
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open [http://localhost:4173](http://localhost:4173). The container builds the locked frontend dependencies and serves the production bundle through Vite's **local preview** server (not a public production server). No database, secrets, cloud account or backend are required. The default published port is loopback-only.
+
+```sh
+docker compose logs -f apocalypse
+docker compose down
+# Optional alternate local port:
+APOCALYPSE_PORT=4183 docker compose up --build -d --wait
+```
+
+For a temporary test on a trusted LAN, explicitly set `APOCALYPSE_BIND=0.0.0.0` and use the Linux machine's LAN IP on your phone. The preview has no authentication; do not expose it to the Internet. Saves live in each browser's localStorage: changing the hostname or port creates a separate save origin. Rebuild the image when the source changes.
+
 ## Local development
 
-Node 22 recommended.
+Node 22 recommended. Vite provides hot reload for direct development; Phaser 3 is available for the eventual game view, but the current prototype renders HTML/CSS and uses plain JavaScript rules and extracted Tactical helpers.
 
 ```sh
 npm ci
@@ -30,7 +49,17 @@ No ATOM RPG assets, maps, characters or story are copied. This is a tribute with
 
 ## CI
 
-Independent read-only test/build workflow. No deployment, secrets or publication. Browser validation remains separate.
+Independent read-only test/build workflow plus local Compose build and browser smoke against its running service. No deployment, secrets or publication.
+
+To run the smoke test locally against the Compose service (or a running `npm run preview`):
+
+```sh
+npm ci
+npx playwright install chromium
+npm run smoke
+```
+
+The smoke checks the complete first two chapters on desktop and a mobile viewport, including turn combat and save replay. Use `APOCALYPSE_URL` to test a different local origin.
 
 ## Chapter II — first encounter
 
