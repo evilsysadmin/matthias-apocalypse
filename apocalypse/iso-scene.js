@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import {project,unproject,worldBounds,cameraView,HALF_W,HALF_H} from './iso-layout.js';
+import {project,unproject,cameraView,HALF_W,HALF_H} from './iso-layout.js';
+import {createEnvironment} from './iso-environment.js';
+import terrain from './assets/terrain.webp';
 import matthias from './assets/matthias.webp';
 import iria from './assets/iria.webp';
 import vega from './assets/vega.webp';
@@ -10,11 +12,6 @@ import generator from './assets/generator.webp';
 import pump from './assets/pump.webp';
 import crate from './assets/crate.webp';
 const assets={matthias,iria,vega,bruno,mara,creature,generator,pump,crate};
-const PALETTES={
- shelter:{base:[0x474942,0x4c4e46,0x53544a,0x43463e],road:0x57594c,stone:0x77796a,lighter:0x9b9b8a,edge:0x262b28},
- field:{base:[0x70634b,0x75684f,0x685943,0x7d6d52],road:0x87785b,stone:0x7d7866,lighter:0xa59c82,edge:0x423e32},
- colony:{base:[0x635b46,0x6a6048,0x71664d,0x5c5542],road:0x827565,stone:0x827a62,lighter:0xa99a77,edge:0x3c382d}
-};
 const cells=(map)=>map.flatMap((row,y)=>[...row].map((symbol,x)=>({x,y,symbol})));
 const shade=(color,delta)=>{
  const clamp=n=>Math.min(255,Math.max(0,n));
@@ -33,44 +30,6 @@ function block(g,p,w,h,height,color){
 const NPC_ASSET={I:'iria',V:'vega',B:'bruno',C:'mara'};
 const npcNames={I:'Iria',V:'Vega',B:'Bruno',C:'Mara'};
 const labels={S:'Suministros',G:'Generador',B:'Litera',T:'Mercader',E:'Salida',P:'Bomba',R:'Taller'};
-function noise(x,y,k=0){return ((x*92821+y*68917+k*3319+971)>>>0)%997/997;}
-
-function floorTile(g,p,t,region,palette){
- const {x,y,symbol}=t,road=symbol==='=',wall=symbol==='#';
- const color=wall?shade(palette.stone,-22):road?palette.road:palette.base[Math.floor(noise(x,y,2)*4)];
- const shape=diamond(p.x,p.y,HALF_W-.6,HALF_H-.6);
- poly(g,shape,color);outline(g,shape,0x22241d,.44,.7);
- // Small weathering details are seeded only by position; no simulation/random map changes.
- const a=noise(x,y,9),b=noise(x,y,8),u=p.x+(a-.5)*36,v=p.y+(b-.5)*15;
- if(!wall){
-  g.lineStyle(1,shade(color,-27),.55).lineBetween(u-5,v,u+4,v-2);
-  if(region==='field'){
-   g.fillStyle(shade(color,22),.55).fillEllipse(u,v,6,3);
-   g.fillStyle(shade(color,-24),.4).fillEllipse(u+7,v+5,4,2);
-  }else if(!road&&noise(x,y,21)>.3){
-   g.lineStyle(1,shade(color,15),.40).lineBetween(p.x-28,p.y,p.x,p.y-14);
-   g.lineStyle(1,shade(color,-24),.46).lineBetween(u,v,u+5,v+3);
-  }
-  if(road){g.lineStyle(1,palette.edge,.47).lineBetween(p.x-16,p.y+7,p.x+16,p.y-7);}
- }
-}
-function wallTile(g,p,t,map,region,palette){
- const front=t.y===map.length-1||t.x===map[0].length-1;
- const h=front?9:region==='field'?13+Math.floor(noise(t.x,t.y,11)*12):35;
- const {top,bottom}=block(g,p,HALF_W-1,HALF_H-1,h,palette.stone);
- // Broken masonry seams on the two visible faces.
- g.lineStyle(1,palette.edge,.7);
- if(h>12){
-  const a=top[3],b=top[2],c=top[1];
-  g.lineBetween(a.x,a.y+h/2,b.x,b.y+h/2);
-  g.lineBetween(b.x,b.y+h/2,c.x,c.y+h/2);
-  g.lineBetween((a.x+b.x)/2,(a.y+b.y)/2,(a.x+b.x)/2,(a.y+b.y)/2+h/2);
-  g.lineBetween((b.x+c.x)/2,(b.y+c.y)/2+h/2,(b.x+c.x)/2,(b.y+c.y)/2+h);
- }
- g.lineStyle(1,palette.lighter,.4).lineBetween(top[3].x,top[3].y,top[2].x,top[2].y);
- if(region==='field')g.fillStyle(0x584e3f,.6).fillEllipse(bottom[2].x+8,bottom[2].y-4,9,4);
-}
-
 export function createIsoView(host,onSelect,onStatus=()=>{}){
  let model=null,mode='fit',scene=null,ready=false,failed=false,visible=true;
  const setStatus=(value)=>{host.dataset.status=value;onStatus(value);};
@@ -79,12 +38,13 @@ export function createIsoView(host,onSelect,onStatus=()=>{}){
   constructor(){super('apocalypse-map');}
   preload(){
    for(const [name,url] of Object.entries(assets))this.load.image(name,url);
-   this.load.on('loaderror',()=>{failed=true;setStatus('error');});
+   this.load.image('terrain-atlas',terrain);
+   this.load.on('loaderror',file=>{if(file.key!=='terrain-atlas'){failed=true;setStatus('error');}});
   }
   create(){
    if(failed)return;
    scene=this;this.map=null;this.objects=[];this.targets=[];this.playerVisual=null;
-   this.ground=this.add.graphics().setDepth(-10);
+   this.environment=createEnvironment(this,'terrain-atlas');
    this.hover=this.add.graphics().setDepth(-2);
    this.marker=this.add.graphics().setDepth(-1);
    this.input.on('pointermove',pointer=>this.highlight(pointer));
@@ -152,10 +112,8 @@ export function createIsoView(host,onSelect,onStatus=()=>{}){
    this.track(this.add.text(x,y,label,{fontFamily:'system-ui,sans-serif',fontSize:'14px',fontStyle:'bold',color,stroke:'#111610',strokeThickness:4,padding:{x:2,y:1}}).setOrigin(.5,1),depth);
   }
   drawItem(t,p,depth){
-   const {symbol}=t,r=model.region,pal=PALETTES[r];
-   if(symbol==='#'){
-    const g=this.track(this.add.graphics(),depth);wallTile(g,p,t,model.map,r,pal);return;
-   }
+   const {symbol}=t,r=model.region;
+   if(symbol==='#')return;
    if(r==='colony'&&NPC_ASSET[symbol]){
     this.sprite(t,NPC_ASSET[symbol],78,depth,npcNames[symbol],'npc');return;
    }
@@ -182,15 +140,16 @@ export function createIsoView(host,onSelect,onStatus=()=>{}){
   }
   paint(){
    const {map,region,player,enemy}=model;
-   const changed=this.map!==map;
+   const changed=this.map!==map||this.region!==region;
    const previousPlayer=this.playerVisual;
    if(changed){
-    this.ground.clear();this.hover.clear();
-    const bounds=worldBounds(map[0].length,map.length);
-    this.ground.fillStyle(0x171b17,1).fillRect(0,0,bounds.width,bounds.height);
-    for(const t of cells(map))floorTile(this.ground,project(t.x,t.y,map.length),t,region,PALETTES[region]);
-    this.map=map;
+    this.hover.clear();
+    const environment=this.environment.paint(map,region);
+    host.dataset.environment=environment.art;
+    host.dataset.environmentBuilds=environment.builds;
+    this.map=map;this.region=region;
    }
+   this.environment.updateLights(model);
    this.clearObjects();
    this.marker.clear();
    const p=project(player.x,player.y,map.length);
@@ -202,8 +161,8 @@ export function createIsoView(host,onSelect,onStatus=()=>{}){
     const depth=(enemy.x+enemy.y)*20+10;
     this.sprite(enemy,'creature',53,depth,'Criatura','enemy');
     const e=project(enemy.x,enemy.y,map.length),g=this.track(this.add.graphics(),depth+8);
-    g.fillStyle(0x381c1c,1).fillRect(e.x-23,e.y-66,46,5);
-    g.fillStyle(0xc96751,1).fillRect(e.x-23,e.y-66,46*Math.min(1,enemy.hp/45),5);
+    g.fillStyle(0x381c1c,1).fillRect(e.x-23,e.y-82,46,5);
+    g.fillStyle(0xc96751,1).fillRect(e.x-23,e.y-82,46*Math.min(1,enemy.hp/45),5);
    }
    const depth=(player.x+player.y)*20+10;
    const actor=this.sprite(player,'matthias',82,depth,'Matthias','actor',model.alive?null:0x888888);

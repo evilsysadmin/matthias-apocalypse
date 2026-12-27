@@ -59,7 +59,7 @@ npx playwright install chromium
 npm run smoke
 ```
 
-The smoke checks the complete first two chapters on desktop and a mobile viewport, including turn combat and save replay. Use `APOCALYPSE_URL` to test a different local origin.
+The smoke checks all three chapters on desktop and a mobile viewport, including turn combat and save replay. Use `APOCALYPSE_URL` to test a different local origin.
 
 ## Chapter II — first encounter
 
@@ -95,11 +95,24 @@ Nine original, AI-generated transparent WebP assets are bundled locally
 under `apocalypse/assets/` (Matthias, Iria, Vega, Bruno, Mara, creature,
 generator, pump and crate). They are static sprite prototypes with bottom
 center anchors; replacement SpriteForge artwork can use the same filenames.
-There are no external asset requests or cloned game assets. Ground and walls
-are drawn geometry, not finished illustrated terrain. Directional animation,
-larger authored scenes, environmental art and camera panning remain future
-work. Phaser is lazy loaded; if the renderer fails the grid still works.
+The scene also bundles `terrain.webp`, an original 2×3 material atlas
+(concrete, asphalt, soil, gravel, brick and stone, row-major), resized to
+384×576 and compressed to WebP. The environment projects the atlas into
+isometric floors and cutaway walls, with deterministic wear, ground decals,
+and region-specific lighting. The shelter uses industrial concrete, the
+wasteland uses dry ground and broken asphalt, and Colonia 17 uses brick,
+gravel and reclaimed concrete. A missing atlas falls back to solid materials
+without losing isometric interaction. Static ground and walls are cached
+per map: moving, talking or taking a combat turn does not rebuild them.
+The generator and the water pump have cosmetic state-dependent light pools.
+
+There are no external asset requests or cloned game assets. The art is still
+an early static prototype: directional animation, larger authored scenes,
+more illustrated props and camera panning remain future work.
+Phaser is lazy loaded; if the renderer fails the grid still works.
 
 Projection/camera unit tests and the Compose browser smoke verify the
 isometric canvas, movement, NPC click, zoom, switching to the tactical
 view, progression and saved-game replay on desktop and a mobile viewport.
+The smoke also verifies atlas loading, static-layer reuse, region transitions
+and the missing-atlas fallback.

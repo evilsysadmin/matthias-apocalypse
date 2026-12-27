@@ -45,12 +45,15 @@ try {
       assert.equal(await page.locator('#map button').count(),96);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
       await waitIso();
+      assert.equal(await host.getAttribute('data-environment'),'atlas');
+      const shelterBuilds=await host.getAttribute('data-environment-builds');
       assert.equal(await page.locator('#map').isVisible(),false);
       await click('Acercar a Matthias');
       assert.equal(await page.locator('#camera-toggle').getAttribute('aria-pressed'),'true');
       await click('Vista general');
       await canvasTile(3,1);
       assert.equal(await host.getAttribute('data-player'),'3,1');
+      assert.equal(await host.getAttribute('data-environment-builds'),shelterBuilds);
       if(process.env.APOCALYPSE_SCREENSHOTS)await page.screenshot({path:process.env.APOCALYPSE_SCREENSHOTS+'/shelter-'+name+'.png',fullPage:true});
       await click('Registrar suministros');
       await move(3,3);
@@ -64,6 +67,11 @@ try {
       assert.match(await page.locator('#chapter').textContent(),/Capítulo II/);
       await move(5,3);
       assert.match(await stats(),/PA 6/);
+      await useIso();
+      assert.equal(await host.getAttribute('data-region'),'field');
+      assert.equal(await host.getAttribute('data-environment'),'atlas');
+      assert.equal(await host.getAttribute('data-environment-builds'),'2');
+      if(process.env.APOCALYPSE_SCREENSHOTS)await page.screenshot({path:process.env.APOCALYPSE_SCREENSHOTS+'/field-'+name+'.png',fullPage:true});
       await move(7,3);
       await click('Atacar · 2 PA');
       await click('Atacar · 2 PA');
@@ -81,6 +89,7 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
       await useIso();
       assert.equal(await host.getAttribute('data-region'),'colony');
+      assert.equal(await host.getAttribute('data-environment'),'atlas');
       if(process.env.APOCALYPSE_SCREENSHOTS)await page.screenshot({path:process.env.APOCALYPSE_SCREENSHOTS+'/colony-before-'+name+'.png',fullPage:true});
       await canvasTile(1,8,35);
       assert.equal(await page.locator('#dialogue-name').textContent(),'Vega');
@@ -125,4 +134,20 @@ try {
       console.log(`Apocalypse browser smoke OK (${name})`);
     } finally {await context.close();}
   }
+  // A missing cosmetic atlas must not stop isometric exploration.
+  const fallback=await browser.newContext();
+  try{
+    const page=await fallback.newPage();
+    let blocked=0;
+    await page.route('**/terrain-*.webp',route=>{blocked++;return route.abort();});
+    await page.goto(url);
+    await page.waitForFunction(()=>document.querySelector('#iso-host').dataset.status==='ready');
+    await page.waitForFunction(()=>document.querySelector('#iso-host').dataset.environment==='fallback');
+    assert.ok(blocked>0);
+    assert.equal(await page.locator('#iso-host canvas').isVisible(),true);
+    await page.getByRole('button',{name:'Tablero táctico',exact:true}).click();
+    await page.locator('#map button[aria-label$=" 4,2"]').click();
+    assert.equal(await page.getByRole('button',{name:'Registrar suministros',exact:true}).isEnabled(),true);
+    console.log('Apocalypse missing terrain atlas fallback OK');
+  } finally {await fallback.close();}
 } finally {await browser.close();}
